@@ -1,11 +1,31 @@
 import requests
-from send_email import send_email
+import smtplib, ssl
+import os
+from dotenv import find_dotenv, load_dotenv
 
-api_key = "8253285d1ef14b34930e0e06e28b53fd"
-url = ("https://newsapi.org/v2/top-headlines?"
-       "sources=techcrunch&"
-       "apiKey=8253285d1ef14b34930e0e06e28b53fd&"
-       "language=en")
+# Storing credentials under environment variables
+dotenv_path = find_dotenv()
+load_dotenv(dotenv_path)
+api_key = os.getenv("API_KEY")
+url = "https://newsapi.org/v2/top-headlines?" \
+        "sources=techcrunch&" \
+       f"apiKey={api_key}&" \
+       "language=en"
+
+# Connect with email server
+def send_email(message):
+    host = "smtp.gmail.com"
+    port = 465
+
+    username = os.getenv("EMAIL")
+    password = os.getenv("PASSWORD")
+
+    receiver = os.getenv("EMAIL")
+    context = ssl.create_default_context()
+
+    with smtplib.SMTP_SSL(host, port, context=context) as server:
+        server.login(username, password)
+        server.sendmail(username, receiver, message)
 
 # Create a request
 request = requests.get(url)
@@ -21,5 +41,7 @@ for article in content["articles"][:20]:
             + "\n" + article["url"]
             + 2 * "\n")
 
+# Needed for email server to interpret text data properly
 body = body.encode("utf-8")
+
 send_email(message=body)
